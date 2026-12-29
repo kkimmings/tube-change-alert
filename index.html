@@ -1,0 +1,1611 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F6F5B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="튜브 교체 알림">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F6F5B'/%3E%3Cpath d='M32 16v32M16 32h32' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>튜브 교체 알림</title>
+<style>
+  :root {
+    --ground: #F4F7F6;
+    --card: #FFFFFF;
+    --fill: #EDF2F0;
+    --text: #14211E;
+    --quiet: #5B6B67;
+    --faint: #8C9B97;
+    --key: #1F6F5B;
+    --key-dark: #165445;
+    --on-key: #FFFFFF;
+    --warn: #B86E00;
+    --warn-bg: #FDF4E3;
+    --danger: #C0392B;
+    --danger-bg: #FCECEB;
+    --ok: #1F6F5B;
+    --ok-bg: #E7F3EF;
+    --line: rgba(20, 33, 30, 0.08);
+    --shadow-sheet: 0 12px 32px rgba(0, 0, 0, 0.16);
+    --radius-card: 18px;
+    --radius-ctrl: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F1413;
+      --card: #18201E;
+      --fill: #222C2A;
+      --text: #EEF3F1;
+      --quiet: #9EB0AB;
+      --faint: #6D7E79;
+      --key: #34A084;
+      --key-dark: #28856D;
+      --on-key: #081511;
+      --warn: #F0B44C;
+      --warn-bg: rgba(240, 180, 76, 0.14);
+      --danger: #F07167;
+      --danger-bg: rgba(240, 113, 103, 0.14);
+      --ok: #55C2A5;
+      --ok-bg: rgba(85, 194, 165, 0.14);
+      --line: rgba(238, 243, 241, 0.09);
+      --shadow-sheet: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  button {
+    appearance: none;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  button:active { transform: scale(0.97); }
+
+  .glyph {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--ground);
+    padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    margin-bottom: 4px;
+  }
+  .nav-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--key);
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 44px;
+    padding: 0 6px 0 0;
+    margin-left: -4px;
+  }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nav-link {
+    color: var(--key);
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+  }
+  .nav-link:active { background: var(--fill); }
+
+  h1.page-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .page-sub {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+  .page-sub.urgent {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .page-sub.overdue {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  /* Main content */
+  main {
+    padding-top: 16px;
+  }
+
+  /* Summary banner for urgent items */
+  .urgent-box {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .urgent-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .urgent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 0;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+  }
+  .urgent-item:first-of-type { border-top: 0; padding-top: 2px; }
+  .urgent-item:last-of-type { padding-bottom: 2px; }
+  .urgent-left { min-width: 0; flex: 1; }
+  .urgent-name { font-size: 14px; font-weight: 700; }
+  .urgent-meta { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+
+  /* Facility cards */
+  .fac-list {
+    display: grid;
+    gap: 12px;
+  }
+  .fac-card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px 18px 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+    min-height: 76px;
+  }
+  .fac-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--key);
+  }
+  .fac-card.has-danger::before { background: var(--danger); }
+  .fac-card.has-warn::before { background: var(--warn); }
+
+  .fac-info { min-width: 0; flex: 1; }
+  .fac-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .fac-counts {
+    font-size: 13px;
+    color: var(--quiet);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .fac-counts b { color: var(--text); font-weight: 700; }
+  .fac-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    white-space: nowrap;
+  }
+  .fac-badge.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+
+  /* Segmented Tabs */
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .seg-tab {
+    background: var(--card);
+    border-radius: var(--radius-ctrl);
+    min-height: 46px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .seg-tab.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  /* Patient Cards */
+  .pat-list {
+    display: grid;
+    gap: 12px;
+  }
+  .pat-card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 16px 16px 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pat-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--key);
+  }
+  .pat-card.state-warn::before { background: var(--warn); }
+  .pat-card.state-danger::before { background: var(--danger); }
+
+  .pat-dday {
+    width: 58px;
+    flex-shrink: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--key);
+    padding-top: 18px;
+    text-align: center;
+  }
+  .pat-card.state-warn .pat-dday { color: var(--warn); }
+  .pat-card.state-danger .pat-dday { color: var(--danger); }
+
+  .pat-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .pat-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .pat-interval {
+    font-size: 13px;
+    color: var(--quiet);
+    margin-top: 4px;
+  }
+  .pat-dates {
+    font-size: 13px;
+    color: var(--quiet);
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .pat-note {
+    font-size: 12px;
+    color: var(--quiet);
+    background: var(--fill);
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 8px;
+    margin-top: 6px;
+  }
+  .pat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn-done {
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 14px;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+  .btn-ghost {
+    color: var(--quiet);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 10px;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+  .btn-ghost:active { background: var(--fill); }
+  .btn-del {
+    color: var(--danger);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 10px;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+  .btn-del-confirm {
+    background: var(--danger);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 12px;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+
+  /* Empty state */
+  .empty {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--quiet);
+  }
+  .empty-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 6px;
+  }
+  .empty-desc {
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.5;
+  }
+  .empty-actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-soft {
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 16px;
+    min-height: 44px;
+    border-radius: 12px;
+  }
+
+  /* Bottom Sticky Bar */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--ground) 72%, transparent);
+    pointer-events: none;
+  }
+  .bottom-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    pointer-events: auto;
+  }
+  .btn-primary-lg {
+    width: 100%;
+    min-height: 52px;
+    background: var(--key);
+    color: var(--on-key);
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  /* Modal / Sheet */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0, 0, 0, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .backdrop[hidden] { display: none; }
+
+  .modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: 22px;
+    padding: 22px 20px 20px;
+    box-shadow: var(--shadow-sheet);
+  }
+  .modal-title {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .modal-desc {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--quiet);
+    margin-bottom: 6px;
+  }
+  .input, .select, .textarea {
+    width: 100%;
+    background: var(--fill);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 15px;
+    outline: none;
+    appearance: none;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--key);
+    background: var(--card);
+  }
+  .textarea {
+    min-height: 150px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    flex: 1;
+    min-width: 72px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .btn-cancel {
+    min-height: 48px;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .btn-submit {
+    min-height: 48px;
+    border-radius: 12px;
+    background: var(--key);
+    color: var(--on-key);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .divider-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .section-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--quiet);
+    margin: 0 0 8px;
+  }
+  .btn-danger-outline {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 12px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .btn-danger-solid {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 12px;
+    background: var(--danger);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .msg-inline {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+  .msg-inline.err {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #14211E;
+    color: #FFFFFF;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    max-width: calc(100vw - 32px);
+    box-shadow: var(--shadow-sheet);
+  }
+  @media (prefers-color-scheme: dark) {
+    .toast { background: #EEF3F1; color: #14211E; }
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .toast-undo {
+    color: #7BE0C3;
+    font-weight: 800;
+    min-height: 32px;
+    padding: 0 4px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .toast-undo { color: #1F6F5B; }
+  }
+
+  /* Badge pill for D-day in urgent box */
+  .dday-pill {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    white-space: nowrap;
+  }
+  .dday-pill.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-inner" id="topbarInner"></div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<div class="bottom-bar" id="bottomBar">
+  <div class="bottom-inner" id="bottomInner"></div>
+</div>
+
+<!-- Modals -->
+<div class="backdrop" id="modalBackdrop" hidden>
+  <div class="modal" id="modalContent" role="dialog" aria-modal="true"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" class="toast-undo" id="toastUndo" hidden>되돌리기</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const TYPE_LABELS = {
+    nasal: '콧줄',
+    foley: '소변줄',
+    other: '기타'
+  };
+  const TYPE_ORDER = ['nasal', 'foley', 'other'];
+
+  const DEFAULT_DAYS = {
+    nasal: 28,
+    foley: 14,
+    other: 28
+  };
+
+  let state = {
+    facilities: [],
+    patients: []
+  };
+
+  let ui = {
+    currentFacId: null,
+    activeType: 'nasal',
+    confirmDeletePatId: null,
+    confirmDeleteFacId: null,
+    lastUndo: null,
+    toastTimer: null
+  };
+
+  // Restore view state per device
+  try {
+    const savedTab = sessionStorage.getItem('tube_active_type');
+    if (savedTab && TYPE_LABELS[savedTab]) ui.activeType = savedTab;
+    const savedFac = sessionStorage.getItem('tube_current_fac');
+    if (savedFac) ui.currentFacId = savedFac;
+  } catch (e) {}
+
+  function genId(prefix) {
+    const r = Math.random().toString(36).slice(2, 8);
+    const t = Date.now().toString(36).slice(-5);
+    return `ta_${prefix}_${t}${r}`;
+  }
+
+  function todayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseYMD(str) {
+    if (!str) return null;
+    const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+
+  function formatDot(str) {
+    if (!str) return '-';
+    return String(str).replace(/-/g, '.');
+  }
+
+  function addDays(ymd, days) {
+    const dt = parseYMD(ymd);
+    if (!dt) return '';
+    dt.setDate(dt.getDate() + Number(days));
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function diffFromToday(targetYmd) {
+    const target = parseYMD(targetYmd);
+    if (!target) return null;
+    const now = new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((target.getTime() - base.getTime()) / 86400000);
+  }
+
+  function formatDday(diff) {
+    if (diff === null) return '-';
+    if (diff === 0) return 'D-DAY';
+    if (diff > 0) return `D-${diff}`;
+    return `D+${Math.abs(diff)}`;
+  }
+
+  function formatInterval(days) {
+    const n = Number(days) || 28;
+    if (n % 7 === 0) return `${n / 7}주 간격`;
+    return `${n}일 간격`;
+  }
+
+  function loadAll() {
+    const facilities = [];
+    const patients = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      try {
+        if (k.startsWith('ta_fac_')) {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.id && obj.name) facilities.push(obj);
+        } else if (k.startsWith('ta_pat_')) {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.id && obj.facId && obj.name) patients.push(obj);
+        }
+      } catch (e) {}
+    }
+    facilities.sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, 'ko'));
+    state.facilities = facilities;
+    state.patients = patients;
+
+    if (ui.currentFacId && !facilities.some(f => f.id === ui.currentFacId)) {
+      ui.currentFacId = null;
+      try { sessionStorage.removeItem('tube_current_fac'); } catch (e) {}
+    }
+  }
+
+  function saveFac(fac) {
+    localStorage.setItem(fac.id, JSON.stringify(fac));
+  }
+  function removeFac(facId) {
+    const toRemove = state.patients.filter(p => p.facId === facId).map(p => p.id);
+    toRemove.forEach(pid => localStorage.removeItem(pid));
+    localStorage.removeItem(facId);
+  }
+  function savePat(pat) {
+    localStorage.setItem(pat.id, JSON.stringify(pat));
+  }
+  function removePat(patId) {
+    localStorage.removeItem(patId);
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(text, undoFn) {
+    const el = document.getElementById('toast');
+    const txt = document.getElementById('toastText');
+    const undoBtn = document.getElementById('toastUndo');
+    txt.textContent = text;
+    ui.lastUndo = undoFn || null;
+    undoBtn.hidden = !undoFn;
+    el.classList.add('show');
+    if (ui.toastTimer) clearTimeout(ui.toastTimer);
+    ui.toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+      ui.lastUndo = null;
+    }, undoFn ? 4500 : 2500);
+  }
+
+  document.getElementById('toastUndo').addEventListener('click', () => {
+    if (ui.lastUndo) {
+      const fn = ui.lastUndo;
+      ui.lastUndo = null;
+      document.getElementById('toast').classList.remove('show');
+      fn();
+    }
+  });
+
+  function patientDisplayTitle(p) {
+    const parts = [];
+    if (p.room && p.room.trim()) parts.push(p.room.trim());
+    parts.push(p.name.trim());
+    if (p.gender && p.gender.trim()) parts.push(`(${p.gender.trim()})`);
+    return parts.join(' / ');
+  }
+
+  function getDueInfo(p) {
+    const days = Number(p.intervalDays) || DEFAULT_DAYS[p.type] || 28;
+    const nextDate = addDays(p.lastDate, days);
+    const diff = diffFromToday(nextDate);
+    let tone = 'ok';
+    if (diff !== null && diff <= 0) tone = 'danger';
+    else if (diff !== null && diff <= 3) tone = 'warn';
+    return { days, nextDate, diff, tone };
+  }
+
+  function parseTypeText(raw) {
+    const t = String(raw || '').trim();
+    if (/콧|l-?tube|ltube|비위관|ng|nasal/i.test(t)) return 'nasal';
+    if (/소변|foley|유치도뇨|도뇨|카테터/i.test(t)) return 'foley';
+    return 'other';
+  }
+
+  function parseFlexibleDate(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+
+    // YYYY-MM-DD or YYYY.MM.DD or YYYY/MM/DD
+    let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+    }
+
+    // M/D or M.D or M-D
+    m = s.match(/^(\d{1,2})[-./](\d{1,2})$/);
+    if (m) {
+      const mo = Number(m[1]), d = Number(m[2]);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        const now = new Date();
+        let y = now.getFullYear();
+        const candidate = new Date(y, mo - 1, d);
+        // If more than 45 days in the future, treat as last year
+        if ((candidate.getTime() - now.getTime()) / 86400000 > 45) {
+          y -= 1;
+        }
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+    }
+    return null;
+  }
+
+  function parseIntervalText(raw, type) {
+    const s = String(raw || '').trim();
+    if (!s) return DEFAULT_DAYS[type] || 28;
+    const wm = s.match(/^(\d+)\s*주/);
+    if (wm) return Math.max(1, Number(wm[1]) * 7);
+    const dm = s.match(/^(\d+)\s*일?$/);
+    if (dm) return Math.max(1, Number(dm[1]));
+    return DEFAULT_DAYS[type] || 28;
+  }
+
+  function render() {
+    loadAll();
+    if (!ui.currentFacId) renderHome();
+    else renderFacility();
+  }
+
+  function renderHome() {
+    const topbarInner = document.getElementById('topbarInner');
+    const main = document.getElementById('main');
+    const bottomInner = document.getElementById('bottomInner');
+
+    const urgent = state.patients
+      .map(p => ({ p, info: getDueInfo(p) }))
+      .filter(x => x.info.diff !== null && x.info.diff <= 3)
+      .sort((a, b) => a.info.diff - b.info.diff);
+
+    const overdueCount = urgent.filter(x => x.info.diff < 0).length;
+    const soonCount = urgent.length;
+
+    let subText = '3일 이내 교체 예정이 없어요';
+    let subCls = 'page-sub';
+    if (overdueCount > 0) {
+      subText = `교체 예정일이 지난 어르신 ${overdueCount}명 · 전체 3일 이내 ${soonCount}명`;
+      subCls = 'page-sub overdue';
+    } else if (soonCount > 0) {
+      subText = `3일 이내 교체 예정 ${soonCount}명이 있어요`;
+      subCls = 'page-sub urgent';
+    }
+
+    topbarInner.innerHTML = `
+      <h1 class="page-title">튜브 교체 알림</h1>
+      <p class="${subCls}">${esc(subText)}</p>
+    `;
+
+    let html = '';
+
+    if (urgent.length > 0) {
+      const showItems = urgent.slice(0, 6);
+      html += `<section class="urgent-box">
+        <div class="urgent-head">
+          <span>곧 교체할 어르신</span>
+          <span style="color: var(--quiet); font-weight: 600;">${urgent.length}명</span>
+        </div>
+        ${showItems.map(({ p, info }) => {
+          const fac = state.facilities.find(f => f.id === p.facId);
+          const pillCls = info.tone === 'danger' ? 'dday-pill danger' : 'dday-pill';
+          return `<button type="button" class="urgent-item" data-jump-fac="${esc(p.facId)}" data-jump-type="${esc(p.type)}">
+            <div class="urgent-left">
+              <div class="urgent-name">${esc(patientDisplayTitle(p))}</div>
+              <div class="urgent-meta">${esc(fac ? fac.name : '')} · ${esc(TYPE_LABELS[p.type] || '기타')} · 다음 ${esc(formatDot(info.nextDate))}</div>
+            </div>
+            <span class="${pillCls}">${esc(formatDday(info.diff))}</span>
+          </button>`;
+        }).join('')}
+      </section>`;
+    }
+
+    if (state.facilities.length === 0) {
+      html += `<section class="empty">
+        <p class="empty-title">아직 등록된 요양원이 없어요</p>
+        <p class="empty-desc">아래 <b>+ 요양원 추가</b> 버튼으로 요양원을 만든 뒤,<br>어르신을 한 분씩 추가하거나 붙여넣기로 한꺼번에 옮겨 오세요.</p>
+      </section>`;
+    } else {
+      html += `<div class="fac-list">
+        ${state.facilities.map(f => {
+          const list = state.patients.filter(p => p.facId === f.id);
+          const cNasal = list.filter(p => p.type === 'nasal').length;
+          const cFoley = list.filter(p => p.type === 'foley').length;
+          const cOther = list.filter(p => p.type === 'other').length;
+          const facUrgent = list.map(getDueInfo);
+          const nDanger = facUrgent.filter(i => i.tone === 'danger').length;
+          const nWarn = facUrgent.filter(i => i.tone === 'warn').length;
+          let cardCls = 'fac-card';
+          let badge = '';
+          if (nDanger > 0) {
+            cardCls += ' has-danger';
+            badge = `<span class="fac-badge danger">임박/지남 ${nDanger + nWarn}</span>`;
+          } else if (nWarn > 0) {
+            cardCls += ' has-warn';
+            badge = `<span class="fac-badge">3일 이내 ${nWarn}</span>`;
+          }
+          return `<button type="button" class="${cardCls}" data-open-fac="${esc(f.id)}">
+            <div class="fac-info">
+              <div class="fac-name">${esc(f.name)}</div>
+              <div class="fac-counts">
+                <span>콧줄 <b>${cNasal}</b></span>
+                <span>소변줄 <b>${cFoley}</b></span>
+                <span>기타 <b>${cOther}</b></span>
+              </div>
+            </div>
+            ${badge}
+            <svg class="glyph" style="color: var(--faint);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>`;
+        }).join('')}
+      </div>`;
+    }
+
+    main.innerHTML = html;
+
+    bottomInner.innerHTML = `
+      <button type="button" class="btn-primary-lg" id="btnAddFac">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>요양원 추가</span>
+      </button>
+    `;
+
+    document.getElementById('btnAddFac').addEventListener('click', openAddFacilityModal);
+    main.querySelectorAll('[data-open-fac]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.currentFacId = btn.dataset.openFac;
+        ui.confirmDeletePatId = null;
+        try { sessionStorage.setItem('tube_current_fac', ui.currentFacId); } catch (e) {}
+        render();
+        window.scrollTo(0, 0);
+      });
+    });
+    main.querySelectorAll('[data-jump-fac]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.currentFacId = btn.dataset.jumpFac;
+        ui.activeType = btn.dataset.jumpType || 'nasal';
+        ui.confirmDeletePatId = null;
+        try {
+          sessionStorage.setItem('tube_current_fac', ui.currentFacId);
+          sessionStorage.setItem('tube_active_type', ui.activeType);
+        } catch (e) {}
+        render();
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+
+  function renderFacility() {
+    const fac = state.facilities.find(f => f.id === ui.currentFacId);
+    if (!fac) {
+      ui.currentFacId = null;
+      renderHome();
+      return;
+    }
+
+    const topbarInner = document.getElementById('topbarInner');
+    const main = document.getElementById('main');
+    const bottomInner = document.getElementById('bottomInner');
+
+    topbarInner.innerHTML = `
+      <div class="nav-row">
+        <button type="button" class="nav-back" id="btnBackHome">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          <span>요양원 목록</span>
+        </button>
+        <div class="nav-actions">
+          <button type="button" class="nav-link" id="btnImport">가져오기</button>
+          <button type="button" class="nav-link" id="btnManage">관리</button>
+        </div>
+      </div>
+      <h1 class="page-title">${esc(fac.name)}</h1>
+    `;
+
+    const allInFac = state.patients.filter(p => p.facId === fac.id);
+    const counts = {
+      nasal: allInFac.filter(p => p.type === 'nasal').length,
+      foley: allInFac.filter(p => p.type === 'foley').length,
+      other: allInFac.filter(p => p.type === 'other').length
+    };
+
+    const list = allInFac
+      .filter(p => p.type === ui.activeType)
+      .map(p => ({ p, info: getDueInfo(p) }))
+      .sort((a, b) => {
+        const da = a.info.diff === null ? 9999 : a.info.diff;
+        const db = b.info.diff === null ? 9999 : b.info.diff;
+        return da - db || a.p.name.localeCompare(b.p.name, 'ko');
+      });
+
+    let html = `
+      <div class="seg-tabs" role="tablist">
+        ${TYPE_ORDER.map(t => `
+          <button type="button" role="tab" aria-selected="${ui.activeType === t}" class="seg-tab ${ui.activeType === t ? 'active' : ''}" data-tab="${t}">
+            ${TYPE_LABELS[t]} ${counts[t]}
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    if (list.length === 0) {
+      html += `<section class="empty">
+        <p class="empty-title">${TYPE_LABELS[ui.activeType]} 목록이 비어 있어요</p>
+        <p class="empty-desc">아래에서 한 분씩 추가하거나, <b>가져오기</b>로 기존 명단을 한 번에 붙여넣을 수 있어요.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn-soft" id="btnEmptyImport">붙여넣기로 한번에 추가</button>
+        </div>
+      </section>`;
+    } else {
+      html += `<div class="pat-list">
+        ${list.map(({ p, info }) => {
+          let cls = 'pat-card';
+          if (info.tone === 'danger') cls += ' state-danger';
+          else if (info.tone === 'warn') cls += ' state-warn';
+          const isConfirm = ui.confirmDeletePatId === p.id;
+          return `<article class="${cls}">
+            <div class="pat-dday">${esc(formatDday(info.diff))}</div>
+            <div class="pat-body">
+              <div class="pat-title">${esc(patientDisplayTitle(p))}</div>
+              <div class="pat-interval">${esc(formatInterval(info.days))}</div>
+              <div class="pat-dates">최근 교체 ${esc(formatDot(p.lastDate))} → 다음 ${esc(formatDot(info.nextDate))}</div>
+              ${p.note ? `<div class="pat-note">${esc(p.note)}</div>` : ''}
+              <div class="pat-actions">
+                <button type="button" class="btn-done" data-done="${esc(p.id)}">오늘 교체 완료</button>
+                <button type="button" class="btn-ghost" data-edit="${esc(p.id)}">수정</button>
+                ${isConfirm
+                  ? `<button type="button" class="btn-del-confirm" data-del-yes="${esc(p.id)}">정말 삭제</button>
+                     <button type="button" class="btn-ghost" data-del-no="1">취소</button>`
+                  : `<button type="button" class="btn-del" data-del-ask="${esc(p.id)}">삭제</button>`
+                }
+              </div>
+            </div>
+          </article>`;
+        }).join('')}
+      </div>`;
+    }
+
+    main.innerHTML = html;
+
+    bottomInner.innerHTML = `
+      <button type="button" class="btn-primary-lg" id="btnAddPat">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>어르신 추가</span>
+      </button>
+    `;
+
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      ui.currentFacId = null;
+      ui.confirmDeletePatId = null;
+      try { sessionStorage.removeItem('tube_current_fac'); } catch (e) {}
+      render();
+      window.scrollTo(0, 0);
+    });
+    document.getElementById('btnImport').addEventListener('click', () => openImportModal(fac));
+    document.getElementById('btnManage').addEventListener('click', () => openManageModal(fac));
+    document.getElementById('btnAddPat').addEventListener('click', () => openPatientModal(fac, null));
+
+    const emptyImport = document.getElementById('btnEmptyImport');
+    if (emptyImport) emptyImport.addEventListener('click', () => openImportModal(fac));
+
+    main.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.activeType = btn.dataset.tab;
+        ui.confirmDeletePatId = null;
+        try { sessionStorage.setItem('tube_active_type', ui.activeType); } catch (e) {}
+        render();
+      });
+    });
+
+    main.querySelectorAll('[data-done]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.done;
+        const p = state.patients.find(x => x.id === pid);
+        if (!p) return;
+        const prevDate = p.lastDate;
+        const nextStr = todayStr();
+        const updated = { ...p, lastDate: nextStr };
+        savePat(updated);
+        render();
+        showToast(`${p.name}님 오늘 교체 완료로 바꿨어요.`, () => {
+          savePat({ ...updated, lastDate: prevDate });
+          render();
+        });
+      });
+    });
+
+    main.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = state.patients.find(x => x.id === btn.dataset.edit);
+        if (p) openPatientModal(fac, p);
+      });
+    });
+
+    main.querySelectorAll('[data-del-ask]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.confirmDeletePatId = btn.dataset.delAsk;
+        render();
+      });
+    });
+    main.querySelectorAll('[data-del-no]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.confirmDeletePatId = null;
+        render();
+      });
+    });
+    main.querySelectorAll('[data-del-yes]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.delYes;
+        const p = state.patients.find(x => x.id === pid);
+        if (!p) return;
+        const snapshot = { ...p };
+        removePat(pid);
+        ui.confirmDeletePatId = null;
+        render();
+        showToast(`${snapshot.name}님 기록을 삭제했어요.`, () => {
+          savePat(snapshot);
+          render();
+        });
+      });
+    });
+  }
+
+  // Modal helpers
+  const backdrop = document.getElementById('modalBackdrop');
+  const modalContent = document.getElementById('modalContent');
+
+  function openModal(html) {
+    modalContent.innerHTML = html;
+    backdrop.hidden = false;
+  }
+  function closeModal() {
+    backdrop.hidden = true;
+    modalContent.innerHTML = '';
+    ui.confirmDeleteFacId = null;
+  }
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeModal();
+  });
+
+  function openAddFacilityModal() {
+    openModal(`
+      <h2 class="modal-title">요양원 추가</h2>
+      <p class="modal-desc">관리할 요양원 이름을 입력해 주세요.</p>
+      <div class="field">
+        <label for="facNameInput">요양원 이름</label>
+        <input id="facNameInput" class="input" type="text" placeholder="예: 행복 요양원" maxlength="40">
+      </div>
+      <div id="modalMsg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="mCancel">취소</button>
+        <button type="button" class="btn-submit" id="mSave">추가</button>
+      </div>
+    `);
+    const inp = document.getElementById('facNameInput');
+    setTimeout(() => inp.focus(), 60);
+    document.getElementById('mCancel').addEventListener('click', closeModal);
+    document.getElementById('mSave').addEventListener('click', () => {
+      const name = inp.value.trim();
+      if (!name) {
+        document.getElementById('modalMsg').innerHTML = '<div class="msg-inline err">요양원 이름을 입력해 주세요.</div>';
+        return;
+      }
+      const fac = {
+        id: genId('fac'),
+        name,
+        order: state.facilities.length + 1
+      };
+      saveFac(fac);
+      ui.currentFacId = fac.id;
+      try { sessionStorage.setItem('tube_current_fac', fac.id); } catch (e) {}
+      closeModal();
+      render();
+      showToast(`${name} 추가했어요.`);
+    });
+  }
+
+  function openPatientModal(fac, existing) {
+    let selType = existing ? existing.type : ui.activeType;
+    let selDays = existing ? (Number(existing.intervalDays) || DEFAULT_DAYS[selType]) : DEFAULT_DAYS[selType];
+    let selGender = existing ? (existing.gender || '') : '';
+
+    openModal(`
+      <h2 class="modal-title">${existing ? '어르신 정보 수정' : '어르신 추가'}</h2>
+      <p class="modal-desc">${esc(fac.name)}</p>
+
+      <div class="field">
+        <label>튜브 종류</label>
+        <div class="chip-group" id="typeChips">
+          ${TYPE_ORDER.map(t => `<button type="button" class="chip ${selType === t ? 'active' : ''}" data-t="${t}">${TYPE_LABELS[t]}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="patName">성함</label>
+          <input id="patName" class="input" type="text" placeholder="홍길동" value="${esc(existing ? existing.name : '')}" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="patRoom">호실 / 층 (선택)</label>
+          <input id="patRoom" class="input" type="text" placeholder="예: 302, 4층" value="${esc(existing ? existing.room : '')}" maxlength="20">
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="patDate">최근 교체일</label>
+          <input id="patDate" class="input" type="date" value="${esc(existing ? existing.lastDate : todayStr())}">
+        </div>
+        <div class="field">
+          <label for="patGender">성별 (선택)</label>
+          <select id="patGender" class="select">
+            <option value="" ${selGender === '' ? 'selected' : ''}>표시 안 함</option>
+            <option value="F" ${selGender === 'F' ? 'selected' : ''}>여성 (F)</option>
+            <option value="M" ${selGender === 'M' ? 'selected' : ''}>남성 (M)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>교체 주기</label>
+        <div class="chip-group" id="intervalChips" style="margin-bottom: 8px;">
+          <button type="button" class="chip ${selDays === 14 ? 'active' : ''}" data-d="14">2주</button>
+          <button type="button" class="chip ${selDays === 21 ? 'active' : ''}" data-d="21">3주</button>
+          <button type="button" class="chip ${selDays === 28 ? 'active' : ''}" data-d="28">4주</button>
+        </div>
+        <input id="patDays" class="input" type="number" min="1" max="365" value="${selDays}" placeholder="직접 입력 (일수)">
+      </div>
+
+      <div class="field">
+        <label for="patNote">메모 (선택)</label>
+        <input id="patNote" class="input" type="text" placeholder="예: 사이즈 16Fr" value="${esc(existing ? (existing.note || '') : '')}" maxlength="60">
+      </div>
+
+      <div id="modalMsg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="mCancel">취소</button>
+        <button type="button" class="btn-submit" id="mSave">${existing ? '저장' : '추가'}</button>
+      </div>
+    `);
+
+    const daysInp = document.getElementById('patDays');
+
+    modalContent.querySelectorAll('#typeChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selType = btn.dataset.t;
+        modalContent.querySelectorAll('#typeChips .chip').forEach(c => c.classList.toggle('active', c === btn));
+        if (!existing) {
+          selDays = DEFAULT_DAYS[selType] || 28;
+          daysInp.value = selDays;
+          syncIntervalChips();
+        }
+      });
+    });
+
+    function syncIntervalChips() {
+      const val = Number(daysInp.value);
+      modalContent.querySelectorAll('#intervalChips .chip').forEach(c => {
+        c.classList.toggle('active', Number(c.dataset.d) === val);
+      });
+    }
+
+    modalContent.querySelectorAll('#intervalChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selDays = Number(btn.dataset.d);
+        daysInp.value = selDays;
+        syncIntervalChips();
+      });
+    });
+    daysInp.addEventListener('input', syncIntervalChips);
+
+    document.getElementById('mCancel').addEventListener('click', closeModal);
+    document.getElementById('mSave').addEventListener('click', () => {
+      const name = document.getElementById('patName').value.trim();
+      const room = document.getElementById('patRoom').value.trim();
+      const lastDate = document.getElementById('patDate').value;
+      const gender = document.getElementById('patGender').value;
+      const intervalDays = Math.max(1, Math.min(365, Number(daysInp.value) || DEFAULT_DAYS[selType] || 28));
+      const note = document.getElementById('patNote').value.trim();
+
+      if (!name) {
+        document.getElementById('modalMsg').innerHTML = '<div class="msg-inline err">성함을 입력해 주세요.</div>';
+        return;
+      }
+      if (!parseYMD(lastDate)) {
+        document.getElementById('modalMsg').innerHTML = '<div class="msg-inline err">최근 교체일을 선택해 주세요.</div>';
+        return;
+      }
+
+      const pat = {
+        id: existing ? existing.id : genId('pat'),
+        facId: fac.id,
+        type: selType,
+        name,
+        room,
+        gender,
+        lastDate,
+        intervalDays,
+        note
+      };
+      savePat(pat);
+      ui.activeType = selType;
+      try { sessionStorage.setItem('tube_active_type', selType); } catch (e) {}
+      closeModal();
+      render();
+      showToast(existing ? '수정했어요.' : `${name}님 추가했어요.`);
+    });
+  }
+
+  function openImportModal(fac) {
+    openModal(`
+      <h2 class="modal-title">붙여넣기로 한번에 추가</h2>
+      <p class="modal-desc">
+        한 줄에 한 명씩, 아래 형식으로 붙여넣으세요.<br>
+        <b>종류,이름,호실,교체일</b> (뒤에 주기·성별·메모 추가 가능)<br>
+        예) 콧줄,홍길동,302,9/18<br>
+        (호실 모르면 비워두고 콤마만: 콧줄,홍길동,,9/18)
+      </p>
+      <div class="field">
+        <textarea id="importText" class="textarea" placeholder="콧줄,홍길동,302,9/18&#10;소변줄,김영희,,9/22,2주&#10;기타,박철수,4층,2026-12-10,4주,M"></textarea>
+      </div>
+      <div id="modalMsg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="mCancel">취소</button>
+        <button type="button" class="btn-submit" id="mImport">한번에 추가</button>
+      </div>
+    `);
+
+    const ta = document.getElementById('importText');
+    setTimeout(() => ta.focus(), 60);
+    document.getElementById('mCancel').addEventListener('click', closeModal);
+    document.getElementById('mImport').addEventListener('click', () => {
+      const raw = ta.value.trim();
+      if (!raw) {
+        document.getElementById('modalMsg').innerHTML = '<div class="msg-inline err">붙여넣을 내용을 입력해 주세요.</div>';
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let added = 0;
+      let skipped = 0;
+
+      lines.forEach(line => {
+        const cols = line.split(',').map(c => c.trim());
+        if (cols.length < 2) {
+          skipped++;
+          return;
+        }
+        const type = parseTypeText(cols[0]);
+        const name = cols[1];
+        const room = cols[2] || '';
+        const dateStr = parseFlexibleDate(cols[3]);
+        if (!name || !dateStr) {
+          skipped++;
+          return;
+        }
+        const intervalDays = parseIntervalText(cols[4], type);
+        const gender = (cols[5] === 'M' || cols[5] === 'F') ? cols[5] : '';
+        const note = cols[6] || '';
+
+        const pat = {
+          id: genId('pat'),
+          facId: fac.id,
+          type,
+          name,
+          room,
+          gender,
+          lastDate: dateStr,
+          intervalDays,
+          note
+        };
+        savePat(pat);
+        added++;
+      });
+
+      if (added === 0) {
+        document.getElementById('modalMsg').innerHTML = '<div class="msg-inline err">형식에 맞는 줄을 찾지 못했어요. (예: 콧줄,홍길동,302,9/18)</div>';
+        return;
+      }
+      closeModal();
+      render();
+      showToast(skipped > 0 ? `${added}명 추가했어요. (건너뜀 ${skipped}줄)` : `${added}명 한번에 추가했어요.`);
+    });
+  }
+
+  function buildBackupText(fac) {
+    const list = state.patients.filter(p => p.facId === fac.id);
+    return list.map(p => {
+      const days = Number(p.intervalDays) || DEFAULT_DAYS[p.type] || 28;
+      const intText = days % 7 === 0 ? `${days / 7}주` : `${days}일`;
+      const parts = [
+        TYPE_LABELS[p.type] || '기타',
+        p.name || '',
+        p.room || '',
+        p.lastDate || '',
+        intText
+      ];
+      if (p.gender || p.note) parts.push(p.gender || '');
+      if (p.note) parts.push(p.note.replace(/,/g, ' '));
+      return parts.join(',');
+    }).join('\n');
+  }
+
+  function openManageModal(fac) {
+    const backup = buildBackupText(fac);
+    openModal(`
+      <h2 class="modal-title">요양원 관리</h2>
+      <p class="modal-desc">${esc(fac.name)} 설정과 백업</p>
+
+      <div class="field">
+        <label for="editFacName">요양원 이름</label>
+        <input id="editFacName" class="input" type="text" value="${esc(fac.name)}" maxlength="40">
+      </div>
+      <div class="modal-actions" style="margin-top: 8px;">
+        <button type="button" class="btn-cancel" id="mCancel">닫기</button>
+        <button type="button" class="btn-submit" id="mRename">이름 저장</button>
+      </div>
+
+      <div class="divider-section">
+        <p class="section-label">백업 텍스트 (가져오기 형식 그대로 · 길게 눌러 복사)</p>
+        <textarea id="backupBox" class="textarea" readonly style="min-height: 110px; font-size: 13px; user-select: text; -webkit-user-select: text;">${esc(backup || '등록된 어르신이 아직 없어요.')}</textarea>
+        <div style="margin-top: 8px;">
+          <button type="button" class="btn-soft" id="btnSelectBackup" style="width: 100%;" ${backup ? '' : 'disabled'}>백업 텍스트 전체 선택</button>
+        </div>
+        <div id="backupMsg"></div>
+      </div>
+
+      <div class="divider-section">
+        <p class="section-label">요양원 삭제</p>
+        <div id="delFacWrap">
+          <button type="button" class="btn-danger-outline" id="btnDelFacAsk">이 요양원과 명단 삭제</button>
+        </div>
+      </div>
+    `);
+
+    document.getElementById('mCancel').addEventListener('click', closeModal);
+    document.getElementById('mRename').addEventListener('click', () => {
+      const nextName = document.getElementById('editFacName').value.trim();
+      if (!nextName) return;
+      saveFac({ ...fac, name: nextName });
+      closeModal();
+      render();
+      showToast('요양원 이름을 바꿨어요.');
+    });
+
+    document.getElementById('btnSelectBackup').addEventListener('click', () => {
+      const box = document.getElementById('backupBox');
+      const msg = document.getElementById('backupMsg');
+      box.focus();
+      box.select();
+      box.setSelectionRange(0, box.value.length);
+      msg.innerHTML = '<div class="msg-inline">전체 선택했어요! 길게 눌러 복사한 뒤 메모장 등에 보관하세요.</div>';
+    });
+
+    const delWrap = document.getElementById('delFacWrap');
+    function bindDelAsk() {
+      document.getElementById('btnDelFacAsk').addEventListener('click', () => {
+        delWrap.innerHTML = `
+          <div class="row-2">
+            <button type="button" class="btn-cancel" id="btnDelFacNo">취소</button>
+            <button type="button" class="btn-danger-solid" id="btnDelFacYes">정말 삭제</button>
+          </div>
+        `;
+        document.getElementById('btnDelFacNo').addEventListener('click', () => {
+          delWrap.innerHTML = '<button type="button" class="btn-danger-outline" id="btnDelFacAsk">이 요양원과 명단 삭제</button>';
+          bindDelAsk();
+        });
+        document.getElementById('btnDelFacYes').addEventListener('click', () => {
+          removeFac(fac.id);
+          ui.currentFacId = null;
+          try { sessionStorage.removeItem('tube_current_fac'); } catch (e) {}
+          closeModal();
+          render();
+          showToast(`${fac.name} 삭제했어요.`);
+        });
+      });
+    }
+    bindDelAsk();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
